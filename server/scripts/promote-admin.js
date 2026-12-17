@@ -15,7 +15,7 @@ const promoteAdmin = async () => {
   const user = await User.findOneAndUpdate(
     { email, status: { $ne: "suspended" } },
     { $set: { role: "admin" } },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   ).select("_id");
 
   if (!user) {

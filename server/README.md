@@ -2,6 +2,8 @@
 
 ## Run locally
 
+The API requires Node.js 20.19.0 or newer.
+
 Install the server dependencies and start the API from this directory:
 
 ```powershell
@@ -81,6 +83,4 @@ and [R2 pricing](https://developers.cloudflare.com/r2/pricing/). The
 `.env.example` files contain local placeholders only.
 
 Before exposing the API publicly, run `npm audit --omit=dev` and resolve any
-critical or high-severity findings. The current Mongoose 8 dependency tree still
-reports two critical MongoDB driver advisories; the available fix requires a
-major Mongoose upgrade and should be handled and tested separately.
+critical or high-severity findings.
