@@ -1,68 +1,75 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
-const User = require("../models/User");
+const User = require("../models/user");
+const {
+  clearSessionCookie,
+  publicUser,
+  requireAuth,
+  setSessionCookie,
+} = require("../middleware/auth");
 
 const router = express.Router();
 
-// ✅ Register Route
 router.post("/register", async (req, res) => {
-  const { name, email, password } = req.body;
+  const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
+  const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const password = typeof req.body.password === "string" ? req.body.password : "";
 
+  if (!name || name.length > 80) {
+    return res.status(400).json({ message: "Enter a name between 1 and 80 characters." });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ message: "Enter a valid email address." });
+  }
+  if (password.length < 8 || password.length > 128) {
+    return res.status(400).json({ message: "Password must be 8 to 128 characters long." });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
   try {
-    // Check if user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
-    }
-
-    // Hash the password
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Save the user
-    const newUser = new User({
+    const user = await User.create({
       name,
       email,
-      password: hashedPassword,
+      password: passwordHash,
+      role: "user",
     });
-
-    await newUser.save();
-
-    res.status(201).json({ message: "User registered successfully" });
-  } catch (err) {
-    console.error("Registration error:", err);
-    res.status(500).json({ message: "Something went wrong", error: err.message });
+    setSessionCookie(res, user);
+    return res.status(201).json({ user: publicUser(user) });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "An account with that email already exists." });
+    }
+    throw error;
   }
 });
 
-// ✅ Login Route
 router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
+  const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const password = typeof req.body.password === "string" ? req.body.password : "";
 
-  try {
-    // Find user by email
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(400).json({ message: "User not found" });
-    }
-
-    // Compare password
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ message: "Invalid credentials" });
-    }
-
-    res.status(200).json({
-      message: "Login successful",
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email
-      }
-    });
-  } catch (err) {
-    console.error("Login error:", err);
-    res.status(500).json({ message: "Something went wrong", error: err.message });
+  if (!email || !password) {
+    return res.status(400).json({ message: "Email and password are required." });
   }
+
+  const user = await User.findOne({ email }).select("+password");
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    return res.status(401).json({ message: "Email or password is incorrect." });
+  }
+  if ((user.status || "active") !== "active") {
+    return res.status(403).json({ message: "This account is suspended." });
+  }
+
+  setSessionCookie(res, user);
+  return res.json({ user: publicUser(user) });
+});
+
+router.get("/me", requireAuth, (req, res) => {
+  res.json({ user: publicUser(req.user) });
+});
+
+router.post("/logout", (req, res) => {
+  clearSessionCookie(res);
+  res.json({ message: "Signed out." });
 });
 
 module.exports = router;

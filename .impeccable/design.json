@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T22:49:31.9530210+05:30",
+  "title": "Design System: SkillSync Product UI",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Burnished Gold",
+        "canonical": "#C9A66A",
+        "tonalRamp": [
+          "#211A10",
+          "#3A2D1C",
+          "#574329",
+          "#765D37",
+          "#9A7845",
+          "#B18D54",
+          "#C9A66A",
+          "#E4CE9F"
+        ]
+      },
+      "gold-highlight": {
+        "role": "secondary",
+        "displayName": "Pale Gold",
+        "canonical": "#DFC28B",
+        "tonalRamp": [
+          "#2D2417",
+          "#514025",
+          "#755C33",
+          "#9A7940",
+          "#B89455",
+          "#D0AF77",
+          "#DFC28B",
+          "#F4E4C5"
+        ]
+      },
+      "signal-red": {
+        "role": "tertiary",
+        "displayName": "Signal Red",
+        "canonical": "#A63D35",
+        "tonalRamp": [
+          "#260F0D",
+          "#431814",
+          "#67251E",
+          "#842F27",
+          "#A63D35",
+          "#BD594F",
+          "#D4837D",
+          "#E9B2AE"
+        ]
+      },
+      "neutral-ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#171511",
+        "tonalRamp": [
+          "#050504",
+          "#0D0C0A",
+          "#171511",
+          "#29251D",
+          "#423C32",
+          "#62594C",
+          "#8A8071",
+          "#B5AB9C"
+        ]
+      },
+      "neutral-black": {
+        "role": "neutral",
+        "displayName": "Deep Charcoal",
+        "canonical": "#100F0D",
+        "tonalRamp": [
+          "#050504",
+          "#0A0908",
+          "#100F0D",
+          "#1C1A16",
+          "#302B23",
+          "#4B4335",
+          "#6B5E4A",
+          "#90816A"
+        ]
+      },
+      "neutral-surface": {
+        "role": "neutral",
+        "displayName": "Charcoal Surface",
+        "canonical": "#15130F",
+        "tonalRamp": [
+          "#080706",
+          "#100F0D",
+          "#15130F",
+          "#201C16",
+          "#302A20",
+          "#493E2C",
+          "#8E7956",
+          "#C1B7A6"
+        ]
+      },
+      "neutral-raised": {
+        "role": "neutral",
+        "displayName": "Inset Charcoal",
+        "canonical": "#201C16",
+        "tonalRamp": [
+          "#0B0A09",
+          "#15130F",
+          "#201C16",
+          "#29231A",
+          "#383024",
+          "#594A32",
+          "#A58C61",
+          "#DFC28B"
+        ]
+      },
+      "neutral-muted": {
+        "role": "neutral",
+        "displayName": "Muted Sand Text",
+        "canonical": "#C1B7A6",
+        "tonalRamp": [
+          "#2B251D",
+          "#433A2E",
+          "#625747",
+          "#847866",
+          "#A09380",
+          "#B1A590",
+          "#C1B7A6",
+          "#E5DCCB"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Folio Display",
+        "purpose": "Left-panel product statement."
+      },
+      "title": {
+        "displayName": "Form Title",
+        "purpose": "Sign-in and registration headings."
+      },
+      "body": {
+        "displayName": "Supporting Copy",
+        "purpose": "Readable explanation and helper text."
+      },
+      "label": {
+        "displayName": "Field Label",
+        "purpose": "Visible names for form controls."
+      }
+    },
+    "shadows": [
+      {
+        "name": "authentication-panel",
+        "value": "0 30px 90px rgba(0, 0, 0, 0.42)",
+        "purpose": "Separates the authentication panel from the dark shell."
+      },
+      {
+        "name": "primary-action",
+        "value": "0 8px 18px rgba(94, 68, 28, 0.18)",
+        "purpose": "Gives the main submit action modest depth."
+      }
+    ],
+    "motion": [
+      {
+        "name": "folio-reveal",
+        "value": "550ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "One entrance for the illustrative workspace; disabled for reduced motion."
+      },
+      {
+        "name": "control-transition",
+        "value": "160ms ease",
+        "purpose": "Input focus and primary-button hover feedback."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "900px"
+      },
+      {
+        "name": "stack",
+        "value": "760px"
+      },
+      {
+        "name": "compact",
+        "value": "420px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Authentication Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single gold action for submitting an authentication form.",
+      "html": "<button class=\"ds-auth-primary\" type=\"button\">Sign in</button>",
+      "css": ".ds-auth-primary { min-height: 54px; padding: 16px 24px; border: 1px solid #dfc28b; border-radius: 8px; color: #17130e; background: linear-gradient(110deg, #dfc28b, #b88d4b); box-shadow: 0 8px 18px rgba(94, 68, 28, 0.18); font: 680 12px/1.4 Inter, ui-sans-serif, system-ui, sans-serif; transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease; } .ds-auth-primary:hover { filter: brightness(1.04); box-shadow: 0 10px 22px rgba(94, 68, 28, 0.24); transform: translateY(-1px); } .ds-auth-primary:focus-visible { outline: 3px solid #dfc28b; outline-offset: 3px; }"
+    },
+    {
+      "name": "Authentication Text Field",
+      "kind": "input",
+      "refersTo": "input-auth",
+      "description": "A labeled email or password field on a raised charcoal surface.",
+      "html": "<label class=\"ds-auth-label\" for=\"email\">Email address</label><input class=\"ds-auth-input\" id=\"email\" type=\"email\" placeholder=\"you@example.com\">",
+      "css": ".ds-auth-label { display: block; margin-bottom: 8px; color: #e5dccb; font: 680 12px/1.4 Inter, ui-sans-serif, system-ui, sans-serif; } .ds-auth-input { width: 100%; min-height: 52px; padding: 0 14px; border: 1px solid rgba(201, 166, 106, 0.24); border-radius: 8px; color: #f3eee4; background: #201c16; font: 400 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; } .ds-auth-input::placeholder { color: #9b907f; opacity: 1; } .ds-auth-input:focus-visible { border-color: #c9a66a; outline: 3px solid rgba(201, 166, 106, 0.16); outline-offset: 1px; }"
+    },
+    {
+      "name": "Password Visibility Control",
+      "kind": "button",
+      "description": "A labeled, keyboard-operable control that toggles password visibility.",
+      "html": "<button class=\"ds-auth-visibility\" type=\"button\" aria-label=\"Show password\" aria-pressed=\"false\">Show</button>",
+      "css": ".ds-auth-visibility { min-width: 40px; min-height: 40px; border: 0; border-radius: 6px; color: #c1b7a6; background: transparent; font: 600 12px/1.4 Inter, ui-sans-serif, system-ui, sans-serif; } .ds-auth-visibility:hover { color: #fbf7ee; background: rgba(201, 166, 106, 0.14); } .ds-auth-visibility:focus-visible { outline: 3px solid #dfc28b; outline-offset: 2px; }"
+    },
+    {
+      "name": "Project Folio",
+      "kind": "custom",
+      "description": "An explicitly illustrative project sheet that explains SkillSync's collaboration purpose.",
+      "html": "<article class=\"ds-project-folio\"><p class=\"ds-project-folio-label\">SHARED PROJECT</p><strong>From first sketch to shipped work.</strong><p>PLAN · BUILD · SHARE</p></article>",
+      "css": ".ds-project-folio { max-width: 390px; padding: 18px 20px 15px; border: 1px solid rgba(223, 194, 139, 0.45); color: #f5efe3; background: linear-gradient(145deg, #2c271f, #1b1813); box-shadow: 0 24px 40px rgba(0, 0, 0, 0.38); transform: rotate(-2deg); } .ds-project-folio-label { margin: 0 0 17px; color: #c9b995; font: 700 8px/1.4 Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.13em; } .ds-project-folio strong { display: block; max-width: 265px; font: 630 18px/1.25 Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.04em; } .ds-project-folio p:last-child { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid rgba(223, 194, 139, 0.18); color: #b9ad99; font: 700 8px/1.4 Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.08em; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Project Folio",
+    "overview": "This visual system applies across SkillSync authentication, the signed-in workspace, and public community pages. It pairs near-black and charcoal surfaces with warm metallic gold, using red only for errors and destructive actions. The project vignette is explicitly illustrative; it is not customer proof or a screenshot of live project data.\n\nThe interface preserves routes, forms, permissions, and data flows. Email and password remain the supported entry methods, and public registration creates a standard user account.",
+    "keyCharacteristics": [
+      "High-contrast charcoal surfaces across authentication, workspace, and community screens.",
+      "Gold marks progress, primary actions, and keyboard focus; red is reserved for errors and destructive actions.",
+      "Raised charcoal cards and inputs replace cream or white panels.",
+      "Motion is restrained and respects reduced-motion preferences."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Has a Job Rule",
+        "body": "Gold marks action, hierarchy, and meaningful progress; do not scatter it as decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Attention Rule",
+        "body": "Reserve red for errors and destructive actions, never as a second general-purpose accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Task First Rule",
+        "body": "Form headings and labels describe the action; promotional language never replaces a control's name.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep email/password forms and route-switch links prominent and operable.",
+      "Do preserve server-controlled role assignment; public users cannot choose administrator access.",
+      "Do keep the project preview explicitly illustrative.",
+      "Do respect reduced-motion preferences and keep form content visible without animation.",
+      "Do keep the charcoal/gold palette consistent across workspace and public pages."
+    ],
+    "donts": [
+      "Don't add social sign-in or password recovery controls until their flows exist.",
+      "Don't use red as a decorative accent.",
+      "Don't use cream or white surfaces for product panels or form fields.",
+      "Don't treat the folio illustration as live project proof."
+    ]
+  }
+}

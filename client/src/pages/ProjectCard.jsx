@@ -1,33 +1,104 @@
-import React from 'react';
+import React from "react";
+import {
+  FiCalendar,
+  FiCheckCircle,
+  FiClock,
+  FiEdit2,
+  FiTrash2,
+} from "react-icons/fi";
 
-const ProjectCard = ({ project, onEdit, onDelete }) => {
+const getSkills = (project) =>
+  (project.skills || project.skill || "")
+    .split(",")
+    .map((skill) => skill.trim())
+    .filter(Boolean);
+
+const formatDate = (date) => {
+  if (!date) return "";
+  const parsedDate = new Date(date);
+  return Number.isNaN(parsedDate.getTime())
+    ? ""
+    : parsedDate.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+};
+
+const ProjectCard = ({ project, onEdit, onDelete, onStatusChange }) => {
+  const status = project.status || "In progress";
+  const skills = getSkills(project);
+  const createdDate = formatDate(project.createdAt);
+  const dueDate = formatDate(project.dueDate);
+
   return (
-    <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border dark:border-gray-700 shadow">
-      <h3 className="text-xl font-semibold">{project.title}</h3>
-      <p className="text-sm mt-1 text-gray-500">{project.skill}</p>
-      <p className="mt-2 text-gray-700 dark:text-gray-300">{project.description}</p>
-      <p className="text-xs text-gray-400 mt-2">
-        {new Date(project.createdAt).toLocaleDateString()}
+    <article className="project-card">
+      <div className="project-card-topline">
+        <span className={`status-badge status-${status.toLowerCase().replace(/\s+/g, "-")}`}>
+          {status === "Completed" ? <FiCheckCircle /> : <FiClock />}
+          {status}
+        </span>
+        <div className="project-card-actions">
+          <button
+            type="button"
+            className="card-icon-button"
+            onClick={() => onEdit(project)}
+            aria-label={`Edit ${project.title}`}
+            title="Edit project"
+          >
+            <FiEdit2 />
+          </button>
+          <button
+            type="button"
+            className="card-icon-button card-delete"
+            onClick={() => onDelete(project._id)}
+            aria-label={`Delete ${project.title}`}
+            title="Delete project"
+          >
+            <FiTrash2 />
+          </button>
+        </div>
+      </div>
+
+      <h3>{project.title}</h3>
+      <p className="project-description">
+        {project.description || "No description yet. Edit this project to add more detail."}
       </p>
 
-      {/* Action Buttons */}
-      <div className="mt-4 flex justify-end gap-3">
-        <button
-          onClick={() => onEdit(project)}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-yellow-500 rounded-md hover:bg-yellow-600 transition"
-        >
-          <i className="fas fa-edit"></i>
-          Edit
-        </button>
-        <button
-          onClick={() => onDelete(project._id)}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-500 rounded-md hover:bg-red-600 transition"
-        >
-          <i className="fas fa-trash-alt"></i>
-          Delete
-        </button>
+      {skills.length > 0 && (
+        <div className="skill-tags" aria-label="Project skills">
+          {skills.slice(0, 4).map((skill) => (
+            <span className="skill-tag" key={skill}>{skill}</span>
+          ))}
+          {skills.length > 4 && <span className="skill-tag skill-tag-more">+{skills.length - 4}</span>}
+        </div>
+      )}
+
+      <div className="project-card-meta">
+        <span className={`priority-label priority-${(project.priority || "Medium").toLowerCase()}`}>
+          <span /> {project.priority || "Medium"} priority
+        </span>
+        {(dueDate || createdDate) && (
+          <span className={dueDate ? "project-date project-due-date" : "project-date"}>
+            <FiCalendar />
+            {dueDate ? `Due ${dueDate}` : `Added ${createdDate}`}
+          </span>
+        )}
       </div>
-    </div>
+
+      <div className="project-card-footer">
+        <span className="project-created">
+          {dueDate && createdDate ? `Added ${createdDate}` : "Project status"}
+        </span>
+        <label className="status-control">
+          <span className="visually-hidden">Change status for {project.title}</span>
+          <select
+            value={status}
+            onChange={(event) => onStatusChange(project, event.target.value)}
+          >
+            <option>Planned</option>
+            <option>In progress</option>
+            <option>Completed</option>
+          </select>
+        </label>
+      </div>
+    </article>
   );
 };
 

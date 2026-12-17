@@ -1,7 +1,5 @@
 const mongoose = require("mongoose");
 
-
-
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -20,28 +18,37 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: [true, "Password is required"],
       minlength: [6, "Password must be at least 6 characters long"],
+      select: false,
+    },
+    role: {
+      type: String,
+      enum: ["user", "admin"],
+      default: "user",
+    },
+    status: {
+      type: String,
+      enum: ["active", "suspended"],
+      default: "active",
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 280,
+      default: "",
+    },
+    skills: {
+      type: [String],
+      default: [],
+    },
+    avatarUrl: {
+      type: String,
+      trim: true,
+      default: "",
     },
   },
   {
     timestamps: true, // Automatically adds createdAt and updatedAt
   }
 );
-
-const userSchema2= new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
-  },
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-  },
-  skills: {
-    type: [String],
-    default: [],
-  },
-});
-
 
 module.exports = mongoose.model("User", userSchema);

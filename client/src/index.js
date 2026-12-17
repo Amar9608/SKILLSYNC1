@@ -1,10 +1,19 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import './index.css';
-import App from './App';
-import reportWebVitals from './reportWebVitals';
+import React from "react";
+import ReactDOM from "react-dom/client";
+import axios from "axios";
+import "./index.css";
+import App from "./App";
+import reportWebVitals from "./reportWebVitals";
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
+axios.defaults.withCredentials = true;
+axios.interceptors.request.use((config) => {
+  if (!["get", "head", "options"].includes((config.method || "get").toLowerCase())) {
+    config.headers["X-SkillSync-Request"] = "1";
+  }
+  return config;
+});
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
   <React.StrictMode>
     <App />

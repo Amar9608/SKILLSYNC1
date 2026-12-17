@@ -1,0 +1,24 @@
+{
+  "recommendations": [
+    "GitHub.copilot",
+    "GitHub.copilot-chat",
+    "dsznajder.es7-react-js-snippets",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "pranaygp.vscode-css-peek",
+    "Zignd.html-css-class-completion",
+    "formulahendry.auto-rename-tag",
+    "ritwickdey.LiveServer",
+    "usernamehw.errorlens",
+    "SonarSource.sonarlint-vscode",
+    "streetsidesoftware.code-spell-checker",
+    "eamodio.gitlens",
+    "mhutchie.git-graph",
+    "PKief.material-icon-theme",
+    "christian-kohler.path-intellisense",
+    "wayou.vscode-todo-highlight",
+    "mikestead.dotenv",
+    "humao.rest-client"
+  ]
+}

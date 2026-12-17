@@ -1,39 +1,104 @@
 import React from "react";
+import {
+  FiCompass,
+  FiArrowUpRight,
+  FiCheckSquare,
+  FiGrid,
+  FiLayers,
+  FiShield,
+  FiUsers,
+} from "react-icons/fi";
+import { NavLink } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 
+const Sidebar = ({ isSidebarOpen, activeView, onChangeView, projectCount }) => (
+  <aside className={`sidebar ${isSidebarOpen ? "sidebar-open" : ""}`}>
+    <SidebarNavigation
+      activeView={activeView}
+      onChangeView={onChangeView}
+      projectCount={projectCount}
+    />
+  </aside>
+);
 
-const Sidebar = ({ isSidebarOpen }) => {
+function SidebarNavigation({ activeView, onChangeView, projectCount }) {
+  const { user } = useAuth();
   return (
-    <aside
-      className={`fixed md:relative top-0 left-0 z-40 h-full w-64 bg-white dark:bg-gray-800 p-6 shadow-lg transform transition-transform duration-300 ease-in-out ${
-        isSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
-      }`}
-    >
-      <h2 className="text-xl font-semibold mb-6">Navigation</h2>
-      <ul className="space-y-4 text-gray-700 dark:text-gray-200">
-        <li>
-          <a href="#" className="flex items-center hover:text-indigo-500">
-            <i className="fas fa-home mr-3"></i> Dashboard
-          </a>
-        </li>
-        <li>
-          <a href="#" className="flex items-center hover:text-indigo-500">
-            <i className="fas fa-lightbulb mr-3"></i> My Skills
-          </a>
-        </li>
-        <li>
-          <a href="#" className="flex items-center hover:text-indigo-500">
-            <i className="fas fa-project-diagram mr-3"></i> Projects
-          </a>
-        </li>
-        <li>
-          <a href="#" className="flex items-center hover:text-indigo-500">
-            <i className="fas fa-graduation-cap mr-3"></i> Learning
-          </a>
-        </li>
-        
-      </ul>
-    </aside>
+    <>
+      <div className="sidebar-scroll">
+        <p className="sidebar-label">WORKSPACE</p>
+        <nav className="sidebar-nav" aria-label="Workspace navigation">
+          <button
+            type="button"
+            className={`sidebar-link ${activeView === "overview" ? "sidebar-link-active" : ""}`}
+            onClick={() => onChangeView("overview")}
+          >
+            <FiGrid />
+            <span>Overview</span>
+          </button>
+          <button
+            type="button"
+            className={`sidebar-link ${activeView === "projects" ? "sidebar-link-active" : ""}`}
+            onClick={() => onChangeView("projects")}
+          >
+            <FiLayers />
+            <span>Projects</span>
+            {projectCount !== undefined && <span className="sidebar-count">{projectCount}</span>}
+          </button>
+          <NavLink
+            to="/collaborators"
+            className={({ isActive }) => `sidebar-link ${isActive ? "sidebar-link-active" : ""}`}
+          >
+            <FiUsers />
+            <span>Collaborators</span>
+            <FiArrowUpRight className="sidebar-external" />
+          </NavLink>
+        </nav>
+
+        <div className="sidebar-divider" />
+        <p className="sidebar-label">COMMUNITY</p>
+        <nav className="sidebar-nav" aria-label="Community navigation">
+          <NavLink
+            to="/explore"
+            className={({ isActive }) => `sidebar-link ${isActive ? "sidebar-link-active" : ""}`}
+          >
+            <FiCompass />
+            <span>Explore projects</span>
+            <FiArrowUpRight className="sidebar-external" />
+          </NavLink>
+          {user?.role === "admin" && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => `sidebar-link ${isActive ? "sidebar-link-active" : ""}`}
+            >
+              <FiShield />
+              <span>Admin console</span>
+            </NavLink>
+          )}
+        </nav>
+
+        <div className="sidebar-divider" />
+        <p className="sidebar-label">YOUR FOCUS</p>
+        <div className="sidebar-focus">
+          <span className="focus-icon">
+            <FiCheckSquare />
+          </span>
+          <div>
+            <strong>Make progress</strong>
+            <p>Small steps add up.</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="sidebar-footer">
+        <span className="sidebar-footer-mark">S</span>
+        <div>
+          <strong>SkillSync</strong>
+          <span>Build together</span>
+        </div>
+      </div>
+    </>
   );
-};
+}
 
 export default Sidebar;

@@ -1,103 +1,169 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import { FiArrowRight, FiEye, FiEyeOff, FiLock, FiMail, FiUser } from "react-icons/fi";
+import { useAuth } from "../auth/AuthContext";
+import AuthLayout from "./AuthLayout";
+
+const API_URL = `${(process.env.REACT_APP_API_URL || "http://localhost:5000").replace(/\/$/, "")}/api/auth/register`;
 
 function Register() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+  const { setUser } = useAuth();
 
-  const handleRegister = async (e) => {
-    e.preventDefault();
+  const handleRegister = async (event) => {
+    event.preventDefault();
+    setError("");
+
+    if (form.password.length < 8 || form.password.length > 128) {
+      setError("Choose a password between 8 and 128 characters.");
+      return;
+    }
+    if (form.password !== confirmPassword) {
+      setError("Your passwords don’t match.");
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      const response = await axios.post("http://localhost:5000/api/auth/register", form);
-      localStorage.setItem("user", form.name);
-      alert("Registered successfully!");
-      navigate("/dashboard");
-    } catch (err) {
-      alert(err.response?.data?.message || "Registration failed");
+      const { data } = await axios.post(API_URL, {
+        ...form,
+        name: form.name.trim(),
+        email: form.email.trim(),
+      });
+      setUser(data.user);
+      navigate("/dashboard", { replace: true });
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+          requestError.response?.data?.error ||
+          "We couldn’t create your account. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-r from-purple-600 to-indigo-600 p-4">
-      <div className="bg-white shadow-xl rounded-2xl overflow-hidden flex flex-col md:flex-row w-full max-w-4xl">
-        
-        {/* Left Side - Welcome Section */}
-        <div className="md:w-1/2 w-full bg-cover bg-center flex flex-col justify-center text-white p-8"
-             style={{ backgroundImage: "url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80')" }}>
-          <div className="bg-black/40 p-6 rounded-lg">
-            <h2 className="text-3xl font-semibold mb-3">Welcome</h2>
-            <p className="text-sm mb-3">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse aliquam varius rutrum purus.
-            </p>
-            <a href="#" className="text-indigo-300 underline hover:text-indigo-100 text-sm">
-              Learn more
-            </a>
+    <AuthLayout>
+      <h1 id="auth-page-title">Create your account</h1>
+      <p className="auth-subtitle">Start building something meaningful, together.</p>
+
+      {error && (
+        <div className="auth-error" role="alert">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleRegister} className="auth-form" aria-labelledby="auth-page-title">
+        <div className="auth-field">
+          <label htmlFor="register-name">Your name</label>
+          <div className="auth-input-control">
+            <FiUser aria-hidden="true" />
+            <input
+              id="register-name"
+              type="text"
+              autoComplete="name"
+              placeholder="Alex Morgan"
+              value={form.name}
+              onChange={(event) =>
+                setForm((currentForm) => ({ ...currentForm, name: event.target.value }))
+              }
+              maxLength={80}
+              required
+            />
           </div>
         </div>
-
-        {/* Right Side - Register Form */}
-        <div className="md:w-1/2 w-full p-8">
-          <h2 className="text-2xl font-semibold mb-2 text-gray-800">Register</h2>
-          <p className="text-gray-500 mb-6 text-sm">Create your account. It’s free and only takes a minute.</p>
-
-          <form onSubmit={handleRegister}>
+        <div className="auth-field">
+          <label htmlFor="register-email">Email address</label>
+          <div className="auth-input-control">
+            <FiMail aria-hidden="true" />
             <input
-              type="text"
-              placeholder="Name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full p-3 mb-3 border rounded-lg focus:ring-2 focus:ring-indigo-400 outline-none"
-              required
-            />
-            <input
+              id="register-email"
               type="email"
-              placeholder="Email"
+              autoComplete="email"
+              placeholder="you@example.com"
               value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full p-3 mb-3 border rounded-lg focus:ring-2 focus:ring-indigo-400 outline-none"
+              onChange={(event) =>
+                setForm((currentForm) => ({ ...currentForm, email: event.target.value }))
+              }
               required
             />
-            <input
-              type="password"
-              placeholder="Password"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full p-3 mb-3 border rounded-lg focus:ring-2 focus:ring-indigo-400 outline-none"
-              required
-            />
-
-            <div className="flex items-center mb-4">
-              <input type="checkbox" className="mr-2" required />
-              <span className="text-sm text-gray-600">
-                I accept the{" "}
-                <a href="#" className="text-indigo-500 hover:underline">
-                  Terms of Use
-                </a>{" "}
-                &{" "}
-                <a href="#" className="text-indigo-500 hover:underline">
-                  Privacy Policy
-                </a>
-              </span>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-indigo-500 text-white font-semibold py-3 rounded-lg hover:bg-indigo-600 transition-all duration-300"
-            >
-              Register Now
-            </button>
-          </form>
-
-          <p className="text-sm mt-4 text-center text-gray-600">
-            Already have an account?{" "}
-            <Link to="/" className="text-indigo-500 hover:underline">
-              Login
-            </Link>
-          </p>
+          </div>
         </div>
-      </div>
-    </div>
+        <div className="auth-field">
+          <label htmlFor="register-password">Password</label>
+          <div className="auth-input-control">
+            <FiLock aria-hidden="true" />
+            <input
+              id="register-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              value={form.password}
+              onChange={(event) =>
+                setForm((currentForm) => ({ ...currentForm, password: event.target.value }))
+              }
+              minLength={8}
+              maxLength={128}
+              required
+            />
+            <button
+              type="button"
+              className="auth-password-toggle"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword((isVisible) => !isVisible)}
+            >
+              {showPassword ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+        <div className="auth-field">
+          <label htmlFor="register-confirm-password">Confirm password</label>
+          <div className="auth-input-control">
+            <FiLock aria-hidden="true" />
+            <input
+              id="register-confirm-password"
+              type={showConfirmPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="Enter your password again"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              minLength={8}
+              maxLength={128}
+              required
+            />
+            <button
+              type="button"
+              className="auth-password-toggle"
+              aria-label={
+                showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"
+              }
+              aria-pressed={showConfirmPassword}
+              onClick={() => setShowConfirmPassword((isVisible) => !isVisible)}
+            >
+              {showConfirmPassword ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+        <button type="submit" className="auth-submit" disabled={isSubmitting}>
+          {isSubmitting ? "Creating account..." : "Create account"}
+          {!isSubmitting && <FiArrowRight aria-hidden="true" />}
+        </button>
+      </form>
+
+      <p className="auth-switch">
+        Already have an account? <Link to="/">Sign in</Link>
+      </p>
+      <p className="auth-legal">Your account is ready for projects, skills, and collaboration.</p>
+    </AuthLayout>
   );
 }
 

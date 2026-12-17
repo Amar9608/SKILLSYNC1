@@ -1,96 +1,95 @@
-const express = require('express');
-const router = express.Router();
-const Collaborator = require('../models/Collaborator');
+const express = require("express");
+const mongoose = require("mongoose");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
+const Collaborator = require("../models/Collaborator");
+const { requireAuth } = require("../middleware/auth");
 
-// Ensure uploads directory exists
+const router = express.Router();
 const uploadsDir = path.join(__dirname, "..", "uploads");
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir);
-}
+fs.mkdirSync(uploadsDir, { recursive: true });
 
-// Configure multer for image upload
+const allowedImageTypes = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
 const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, "uploads/");
-  },
-  filename: function (req, file, cb) {
-    const uniqueName = Date.now() + "-" + file.originalname;
-    cb(null, uniqueName);
+  destination: (_req, _file, callback) => callback(null, uploadsDir),
+  filename: (_req, file, callback) => {
+    callback(null, `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`);
   },
 });
-const upload = multer({ storage });
+const upload = multer({
+  storage,
+  limits: { fileSize: 3 * 1024 * 1024 },
+  fileFilter: (_req, file, callback) => {
+    const extension = path.extname(file.originalname).toLowerCase();
+    if (!allowedImageTypes.has(extension) || !file.mimetype.startsWith("image/")) {
+      const error = new Error("Upload a JPG, PNG, WEBP, or GIF image.");
+      error.status = 400;
+      return callback(error);
+    }
+    return callback(null, true);
+  },
+});
 
-/**
- * GET all collaborators
- */
+router.use(requireAuth);
+
 router.get("/", async (req, res) => {
-  try {
-    const collaborators = await Collaborator.find();
-    res.status(200).json(collaborators);
-  } catch (error) {
-    console.error('Error fetching collaborators:', error.message);
-    res.status(500).json({ message: 'Internal Server Error' });
-  }
+  const filter = req.user.role === "admin" ? {} : { owner: req.user._id };
+  const collaborators = await Collaborator.find(filter).sort({ createdAt: -1 });
+  res.json(collaborators);
 });
 
-/**
- * POST create new collaborator (with optional image + profiles)
- */
 router.post("/", upload.single("image"), async (req, res) => {
-  try {
-    const { name, email, skills, linkedin, github } = req.body;
-    const skillsArray = skills.split(",").map((s) => s.trim());
-    const imageUrl = req.file ? `/uploads/${req.file.filename}` : "";
-
-    const newCollaborator = new Collaborator({
-      name,
-      email,
-      skills: skillsArray,
-      imageUrl,
-      linkedin,
-      github,
-    });
-
-    const saved = await newCollaborator.save();
-    res.status(201).json(saved);
-  } catch (error) {
-    console.error("Error creating collaborator:", error.message);
-    res.status(500).json({ message: "Internal Server Error" });
+  const { name, email, skills, linkedin, github } = req.body;
+  if (typeof name !== "string" || !name.trim()) {
+    return res.status(400).json({ message: "Collaborator name is required." });
   }
+  const skillsArray = Array.isArray(skills)
+    ? skills
+    : typeof skills === "string"
+      ? skills.split(",")
+      : [];
+  const saved = await Collaborator.create({
+    owner: req.user._id,
+    name: name.trim(),
+    email: typeof email === "string" ? email.trim().toLowerCase() : "",
+    skills: skillsArray.map((skill) => String(skill).trim()).filter(Boolean),
+    imageUrl: req.file ? `/uploads/${req.file.filename}` : "",
+    linkedin: typeof linkedin === "string" ? linkedin.trim() : "",
+    github: typeof github === "string" ? github.trim() : "",
+  });
+  res.status(201).json(saved);
 });
 
-/**
- * PATCH update collaborator skills
- */
 router.patch("/:id", async (req, res) => {
-  try {
-    const { skills } = req.body;
-    const updated = await Collaborator.findByIdAndUpdate(
-      req.params.id,
-      { skills },
-      { new: true }
-    );
-    res.json(updated);
-  } catch (err) {
-    console.error("Error updating skills:", err.message);
-    res.status(500).json({ message: "Internal Server Error" });
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid collaborator ID." });
   }
+  const collaborator = await Collaborator.findById(req.params.id);
+  if (!collaborator) return res.status(404).json({ message: "Collaborator not found." });
+  if (req.user.role !== "admin" && !collaborator.owner.equals(req.user._id)) {
+    return res.status(403).json({ message: "You cannot edit this collaborator." });
+  }
+  if (!Array.isArray(req.body.skills)) {
+    return res.status(400).json({ message: "Skills must be a list." });
+  }
+  collaborator.skills = req.body.skills.map((skill) => String(skill).trim()).filter(Boolean);
+  await collaborator.save();
+  res.json(collaborator);
 });
 
-/**
- * DELETE collaborator
- */
 router.delete("/:id", async (req, res) => {
-  try {
-    await Collaborator.findByIdAndDelete(req.params.id);
-    res.json({ message: "Deleted" });
-  } catch (error) {
-    console.error("Error deleting collaborator:", error.message);
-    res.status(500).json({ message: "Internal Server Error" });
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid collaborator ID." });
   }
+  const collaborator = await Collaborator.findById(req.params.id);
+  if (!collaborator) return res.status(404).json({ message: "Collaborator not found." });
+  if (req.user.role !== "admin" && !collaborator.owner.equals(req.user._id)) {
+    return res.status(403).json({ message: "You cannot delete this collaborator." });
+  }
+  await collaborator.deleteOne();
+  res.json({ message: "Collaborator deleted." });
 });
 
 module.exports = router;

@@ -1,0 +1,6 @@
+**/node_modules/**
+client/build/
+server/uploads/
+coverage/
+**/package-lock.json
+**/.env*

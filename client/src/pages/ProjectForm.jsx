@@ -1,38 +1,113 @@
-import React from 'react';
+import React from "react";
+import { FiCalendar, FiX } from "react-icons/fi";
 
-const ProjectForm = ({ form, setForm, handleSubmit }) => {
+const ProjectForm = ({
+  form,
+  setForm,
+  handleSubmit,
+  onCancel,
+  isSaving,
+  isEditing,
+}) => {
+  const updateField = (field) => (event) => {
+    setForm((current) => ({ ...current, [field]: event.target.value }));
+  };
+
   return (
-    <div>
-      <h2 className="text-2xl font-bold mb-4">Add New Project</h2>
-      <form onSubmit={handleSubmit} className="grid gap-4 max-w-xl">
-        <input
-          type="text"
-          placeholder="Project Title"
-          value={form.title}
-          onChange={(e) => setForm({ ...form, title: e.target.value })}
-          required
-          className="px-4 py-2 rounded-lg border dark:border-gray-600 bg-white dark:bg-gray-800"
-        />
-        <input
-          type="text"
-          placeholder="Skills Used"
-          value={form.skill}
-          onChange={(e) => setForm({ ...form, skill: e.target.value })}
-          required
-          className="px-4 py-2 rounded-lg border dark:border-gray-600 bg-white dark:bg-gray-800"
-        />
-        <textarea
-          placeholder="Description"
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          required
-          className="px-4 py-2 rounded-lg border dark:border-gray-600 bg-white dark:bg-gray-800"
-        ></textarea>
-        <button type="submit" className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700">
-          Submit Project
+    <section className="project-form-panel" aria-labelledby="project-form-title">
+      <div className="form-panel-heading">
+        <div>
+          <p className="eyebrow">{isEditing ? "KEEP IT UP TO DATE" : "TURN AN IDEA INTO ACTION"}</p>
+          <h2 id="project-form-title">{isEditing ? "Edit project" : "Create a project"}</h2>
+        </div>
+        <button type="button" className="icon-button" onClick={onCancel} aria-label="Close form">
+          <FiX />
         </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="project-form">
+        <div className="form-field form-field-wide">
+          <label htmlFor="project-title">Project name <span>*</span></label>
+          <input
+            id="project-title"
+            type="text"
+            value={form.title}
+            onChange={updateField("title")}
+            placeholder="e.g. Build a team portfolio"
+            maxLength={100}
+            required
+            autoFocus
+          />
+        </div>
+
+        <div className="form-field form-field-wide">
+          <label htmlFor="project-description">What are you building? <span>*</span></label>
+          <textarea
+            id="project-description"
+            value={form.description}
+            onChange={updateField("description")}
+            placeholder="Add a short summary, goal, or next milestone..."
+            rows={3}
+            maxLength={1000}
+            required
+          />
+          <span className="field-hint">{form.description.length}/1000 characters</span>
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="project-skills">Skills or tools</label>
+          <input
+            id="project-skills"
+            type="text"
+            value={form.skills}
+            onChange={updateField("skills")}
+            placeholder="React, Node.js, MongoDB"
+            maxLength={200}
+          />
+          <span className="field-hint">Separate skills with commas</span>
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="project-status">Status</label>
+          <select id="project-status" value={form.status} onChange={updateField("status")}>
+            <option>Planned</option>
+            <option>In progress</option>
+            <option>Completed</option>
+          </select>
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="project-priority">Priority</label>
+          <select id="project-priority" value={form.priority} onChange={updateField("priority")}>
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+          </select>
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="project-due-date">Target date</label>
+          <div className="date-input-wrap">
+            <input
+              id="project-due-date"
+              type="date"
+              value={form.dueDate}
+              onChange={updateField("dueDate")}
+            />
+            <FiCalendar aria-hidden="true" />
+          </div>
+        </div>
+
+        <div className="form-actions form-field-wide">
+          <button type="button" className="button button-secondary" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="submit" className="button button-primary" disabled={isSaving}>
+            {isSaving ? "Saving..." : isEditing ? "Save changes" : "Create project"}
+          </button>
+        </div>
       </form>
-    </div>
+    </section>
   );
 };
 

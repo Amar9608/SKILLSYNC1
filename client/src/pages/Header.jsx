@@ -1,5 +1,25 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
+import axios from "axios";
+import {
+  FiChevronDown,
+  FiLogOut,
+  FiMenu,
+  FiMoon,
+  FiPlus,
+  FiSearch,
+  FiSun,
+  FiX,
+} from "react-icons/fi";
+import { Link, useNavigate } from "react-router-dom";
+import { API_BASE, useAuth } from "../auth/AuthContext";
 
+const getInitials = (name) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("") || "S";
 
 const Header = ({
   username,
@@ -8,79 +28,149 @@ const Header = ({
   toggleSidebar,
   searchText,
   setSearchText,
+  onCreateProject,
+  createLabel = "New project",
+  searchPlaceholder = "Search projects, skills...",
+  searchLabel = "Search projects",
 }) => {
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const navigate = useNavigate();
+  const { user, setUser } = useAuth();
+  const searchInputRef = useRef(null);
+  const displayName = user?.name || username || "SkillSync member";
+
+  useEffect(() => {
+    const handleSearchShortcut = (event) => {
+      if (event.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+      if (event.key === "Escape" && document.activeElement === searchInputRef.current) {
+        setSearchText("");
+        searchInputRef.current.blur();
+      }
+    };
+
+    window.addEventListener("keydown", handleSearchShortcut);
+    return () => window.removeEventListener("keydown", handleSearchShortcut);
+  }, [setSearchText]);
+
+  const handleLogout = async () => {
+    setLogoutError("");
+    try {
+      await axios.post(`${API_BASE}/auth/logout`);
+      localStorage.removeItem("user");
+      setUser(null);
+      navigate("/", { replace: true });
+    } catch (error) {
+      setLogoutError(error.response?.data?.message || "Could not sign out. Please try again.");
+    }
+  };
+
   return (
-    <header className="bg-white dark:bg-gray-800 shadow-md py-4 px-6 flex items-center justify-between sticky top-0 z-30 w-full">
-      {/* Left - Logo + burger */}
-      <div className="flex items-center">
+    <header className="topbar">
+      <div className="topbar-brand">
         <button
+          type="button"
+          className="icon-button mobile-menu-button"
           onClick={toggleSidebar}
-          className="md:hidden text-gray-700 dark:text-gray-300 mr-4"
+          aria-label="Toggle navigation"
         >
-          <i className="fas fa-bars text-xl"></i>
+          <FiMenu />
         </button>
-        <span className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
-          SkillSync
-        </span>
+        <Link className="brand-lockup" to="/dashboard" aria-label="SkillSync dashboard">
+          <span className="brand-mark">S</span>
+          <span>
+            skill<span>sync</span>
+          </span>
+        </Link>
+        <span className="brand-divider" aria-hidden="true" />
+        <span className="workspace-label">Workspace</span>
       </div>
 
-      {/* Middle - Search (now visible on all screens) */}
-      <div className="flex relative w-full max-w-lg mx-4">
+      <label className="topbar-search">
+        <FiSearch aria-hidden="true" />
         <input
-          type="text"
-          placeholder="Search..."
+          ref={searchInputRef}
+          type="search"
+          aria-label={searchLabel}
+          placeholder={searchPlaceholder}
           value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
-          className="w-full px-4 py-2 pl-10 rounded-lg border dark:border-gray-700 bg-gray-50 dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          onChange={(event) => setSearchText(event.target.value)}
         />
-        <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
-      </div>
-
-      {/* Right - Dark mode & user */}
-      <div className="flex items-center gap-4">
-        <button onClick={toggleDarkMode} title="Toggle Dark Mode">
-          <i
-            className={`fas ${
-              darkMode ? "fa-sun" : "fa-moon"
-            } text-lg text-gray-700 dark:text-gray-300`}
-          ></i>
-        </button>
-        <div className="relative group">
-          <button className="flex items-center space-x-2">
-            <img
-              src="https://placehold.co/40x40"
-              className="w-10 h-10 rounded-full border-2 border-indigo-500"
-              alt="avatar"
-            />
-            <span className="hidden md:block font-medium">
-              {username || "Users"}
-            </span>
-            <i className="fas fa-chevron-down hidden md:block text-sm"></i>
+        {searchText && (
+          <button
+            type="button"
+            className="search-clear"
+            aria-label="Clear search"
+            onClick={() => setSearchText("")}
+          >
+            <FiX />
           </button>
-          <div className="absolute right-0 mt-2 bg-white dark:bg-gray-700 shadow-lg rounded-md py-2 w-48 hidden group-hover:block z-50">
-            <a
-              href="#"
-              className="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600"
-            >
-              Profile
-            </a>
-            <a
-              href="#"
-              className="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600"
-            >
-              Settings
-            </a>
-            <a
-              href="#"
-              onClick={() => {
-                localStorage.clear();
-                window.location.href = "/";
-              }}
-              className="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600"
-            >
-              Logout
-            </a>
-          </div>
+        )}
+        {!searchText && <kbd>/</kbd>}
+      </label>
+
+      <div className="topbar-actions">
+        <button
+          type="button"
+          className="button button-primary topbar-create"
+          onClick={onCreateProject}
+        >
+          <FiPlus /> <span>{createLabel}</span>
+        </button>
+        <button
+          type="button"
+          className="icon-button theme-toggle"
+          onClick={toggleDarkMode}
+          aria-label={`Switch to ${darkMode ? "warm charcoal" : "deep charcoal"} theme`}
+          title={`Switch to ${darkMode ? "warm charcoal" : "deep charcoal"} theme`}
+        >
+          {darkMode ? <FiSun /> : <FiMoon />}
+        </button>
+        <div className="profile-menu">
+          <button
+            type="button"
+            className="profile-trigger"
+            onClick={() => setIsProfileOpen((current) => !current)}
+            aria-expanded={isProfileOpen}
+            aria-haspopup="menu"
+          >
+            <span className="avatar">{getInitials(displayName)}</span>
+            <span className="profile-name">{displayName}</span>
+            <FiChevronDown className={isProfileOpen ? "chevron-open" : ""} />
+          </button>
+          {isProfileOpen && (
+            <div className="profile-dropdown" role="menu">
+              <div className="profile-dropdown-name">
+                <strong>{displayName}</strong>
+                <span>{user?.role === "admin" ? "Administrator" : "Personal workspace"}</span>
+              </div>
+              {user?.id && (
+                <Link
+                  to={`/profiles/${user.id}`}
+                  role="menuitem"
+                  onClick={() => setIsProfileOpen(false)}
+                >
+                  View public profile
+                </Link>
+              )}
+              {user?.role === "admin" && (
+                <Link to="/admin" role="menuitem" onClick={() => setIsProfileOpen(false)}>
+                  Admin console
+                </Link>
+              )}
+              {logoutError && (
+                <p className="profile-menu-error" role="alert">
+                  {logoutError}
+                </p>
+              )}
+              <button type="button" role="menuitem" onClick={handleLogout}>
+                <FiLogOut /> Sign out
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>
