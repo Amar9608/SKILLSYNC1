@@ -6,6 +6,13 @@ const fs = require("fs");
 const crypto = require("crypto");
 const Collaborator = require("../models/Collaborator");
 const { requireAuth } = require("../middleware/auth");
+const {
+  deleteFileFromR2,
+  isR2Enabled,
+  publicAvatarObjectKey,
+  removeLocalFile,
+  uploadFileToR2,
+} = require("../services/fileStorage");
 
 const router = express.Router();
 const uploadsDir = path.join(__dirname, "..", "uploads");
@@ -43,6 +50,7 @@ router.get("/", async (req, res) => {
 router.post("/", upload.single("image"), async (req, res) => {
   const { name, email, skills, linkedin, github } = req.body;
   if (typeof name !== "string" || !name.trim()) {
+    if (req.file) await removeLocalFile(req.file.path);
     return res.status(400).json({ message: "Collaborator name is required." });
   }
   const skillsArray = Array.isArray(skills)
@@ -50,15 +58,29 @@ router.post("/", upload.single("image"), async (req, res) => {
     : typeof skills === "string"
       ? skills.split(",")
       : [];
-  const saved = await Collaborator.create({
-    owner: req.user._id,
-    name: name.trim(),
-    email: typeof email === "string" ? email.trim().toLowerCase() : "",
-    skills: skillsArray.map((skill) => String(skill).trim()).filter(Boolean),
-    imageUrl: req.file ? `/uploads/${req.file.filename}` : "",
-    linkedin: typeof linkedin === "string" ? linkedin.trim() : "",
-    github: typeof github === "string" ? github.trim() : "",
-  });
+  const imageObjectKey = req.file ? publicAvatarObjectKey(req.file.filename) : "";
+  let saved;
+
+  try {
+    if (req.file && isR2Enabled) {
+      await uploadFileToR2(req.file.path, imageObjectKey, req.file.mimetype);
+      await removeLocalFile(req.file.path);
+    }
+
+    saved = await Collaborator.create({
+      owner: req.user._id,
+      name: name.trim(),
+      email: typeof email === "string" ? email.trim().toLowerCase() : "",
+      skills: skillsArray.map((skill) => String(skill).trim()).filter(Boolean),
+      imageUrl: req.file ? `/uploads/${req.file.filename}` : "",
+      linkedin: typeof linkedin === "string" ? linkedin.trim() : "",
+      github: typeof github === "string" ? github.trim() : "",
+    });
+  } catch (error) {
+    if (req.file && isR2Enabled) await deleteFileFromR2(imageObjectKey);
+    if (req.file) await removeLocalFile(req.file.path);
+    throw error;
+  }
   res.status(201).json(saved);
 });
 
@@ -87,6 +109,17 @@ router.delete("/:id", async (req, res) => {
   if (!collaborator) return res.status(404).json({ message: "Collaborator not found." });
   if (req.user.role !== "admin" && !collaborator.owner.equals(req.user._id)) {
     return res.status(403).json({ message: "You cannot delete this collaborator." });
+  }
+  const imagePrefix = "/uploads/";
+  const imageUrl = typeof collaborator.imageUrl === "string" ? collaborator.imageUrl : "";
+  if (imageUrl.startsWith(imagePrefix)) {
+    const fileName = imageUrl.slice(imagePrefix.length);
+    const objectKey = publicAvatarObjectKey(fileName);
+    if (isR2Enabled) {
+      await deleteFileFromR2(objectKey);
+    } else {
+      await removeLocalFile(path.join(uploadsDir, fileName));
+    }
   }
   await collaborator.deleteOne();
   res.json({ message: "Collaborator deleted." });

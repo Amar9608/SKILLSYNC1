@@ -5,6 +5,14 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
+const { pipeline } = require("stream");
+const {
+  assertR2ConfiguredForProduction,
+  getFileFromR2,
+  isMissingR2Object,
+  isR2Enabled,
+  publicAvatarObjectKey,
+} = require("./services/fileStorage");
 
 const authRoutes = require("./routes/auth");
 const projectRoutes = require("./routes/projects");
@@ -52,6 +60,34 @@ app.use("/api/users", userRoutes);
 app.use("/api/collaborators", collaboratorRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+if (isR2Enabled) {
+  app.get("/uploads/:fileName", async (req, res, next) => {
+    let avatarKey;
+    try {
+      avatarKey = publicAvatarObjectKey(req.params.fileName);
+    } catch {
+      return res.status(404).json({ message: "Image not found." });
+    }
+
+    let avatar;
+    try {
+      avatar = await getFileFromR2(avatarKey);
+    } catch (error) {
+      if (isMissingR2Object(error)) {
+        return res.status(404).json({ message: "Image not found." });
+      }
+      return next(error);
+    }
+    if (!avatar.Body) return res.status(404).json({ message: "Image not found." });
+
+    res.setHeader("Content-Type", avatar.ContentType || "application/octet-stream");
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    pipeline(avatar.Body, res, (error) => {
+      if (error) next(error);
+    });
+  });
+}
 
 app.use((_req, res) => {
   res.status(404).json({ message: "Route not found." });
@@ -77,6 +113,7 @@ app.use((error, _req, res, next) => {
 });
 
 const startServer = async () => {
+  if (process.env.NODE_ENV === "production") assertR2ConfiguredForProduction();
   const mongoUri = process.env.MONGODB_URI || "mongodb://localhost:27017/skillsync";
   await mongoose.connect(mongoUri);
   console.log("MongoDB connected successfully.");

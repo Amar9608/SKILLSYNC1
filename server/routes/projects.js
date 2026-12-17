@@ -5,6 +5,13 @@ const path = require("path");
 const Project = require("../models/Project");
 const ProjectContribution = require("../models/ProjectContribution");
 const { requireAuth } = require("../middleware/auth");
+const {
+  deleteFileFromR2,
+  isR2Enabled,
+  localStoredFileName,
+  privateContributionObjectKey,
+  removeLocalFile,
+} = require("../services/fileStorage");
 
 const router = express.Router();
 const statuses = new Set(["Planned", "In progress", "Completed"]);
@@ -230,8 +237,15 @@ router.delete("/:id", requireAuth, async (req, res) => {
   const privateFilesDir = path.join(__dirname, "..", "private-files");
   for (const contribution of contributions) {
     if (contribution.storedFileName) {
-      const filePath = path.join(privateFilesDir, path.basename(contribution.storedFileName));
-      if (fs.existsSync(filePath)) await fs.promises.unlink(filePath);
+      if (isR2Enabled) {
+        await deleteFileFromR2(privateContributionObjectKey(contribution.storedFileName));
+      } else {
+        const filePath = path.join(
+          privateFilesDir,
+          localStoredFileName(contribution.storedFileName)
+        );
+        if (fs.existsSync(filePath)) await removeLocalFile(filePath);
+      }
     }
   }
   await ProjectContribution.deleteMany({ project: project._id });

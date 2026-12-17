@@ -3,10 +3,21 @@ const mongoose = require("mongoose");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { pipeline } = require("stream");
 const multer = require("multer");
 const Project = require("../models/Project");
 const ProjectContribution = require("../models/ProjectContribution");
 const { requireAuth } = require("../middleware/auth");
+const {
+  deleteFileFromR2,
+  getFileFromR2,
+  isMissingR2Object,
+  isR2Enabled,
+  localStoredFileName,
+  privateContributionObjectKey,
+  removeLocalFile,
+  uploadFileToR2,
+} = require("../services/fileStorage");
 
 const router = express.Router();
 const privateFilesDir = path.join(__dirname, "..", "private-files");
@@ -111,11 +122,11 @@ router.post(
     const type = req.body.type || (req.file ? "file" : "code");
     const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
     if (!title || title.length > 100) {
-      if (req.file) await fs.promises.unlink(req.file.path);
+      if (req.file) await removeLocalFile(req.file.path);
       return res.status(400).json({ message: "Title must be between 1 and 100 characters." });
     }
     if (!["code", "file"].includes(type)) {
-      if (req.file) await fs.promises.unlink(req.file.path);
+      if (req.file) await removeLocalFile(req.file.path);
       return res.status(400).json({ message: "Choose code or file sharing." });
     }
     if (
@@ -125,16 +136,26 @@ router.post(
         req.body.code.length > 20000 ||
         req.file)
     ) {
-      if (req.file) await fs.promises.unlink(req.file.path);
+      if (req.file) await removeLocalFile(req.file.path);
       return res.status(400).json({ message: "Add a code snippet up to 20,000 characters." });
     }
     if (type === "file" && (!req.file || req.body.code)) {
-      if (req.file) await fs.promises.unlink(req.file.path);
+      if (req.file) await removeLocalFile(req.file.path);
       return res.status(400).json({ message: "Choose one supported file to share." });
     }
 
     let contribution;
+    const storedFileName = req.file
+      ? isR2Enabled
+        ? privateContributionObjectKey(req.file.filename)
+        : path.basename(req.file.filename)
+      : "";
     try {
+      if (req.file && isR2Enabled) {
+        await uploadFileToR2(req.file.path, storedFileName, req.file.mimetype);
+        await removeLocalFile(req.file.path);
+      }
+
       contribution = await ProjectContribution.create({
         project: req.project._id,
         author: req.user._id,
@@ -146,12 +167,13 @@ router.post(
             : "",
         code: type === "code" ? req.body.code : "",
         fileName: req.file ? safeOriginalName(req.file.originalname) : "",
-        storedFileName: req.file ? path.basename(req.file.filename) : "",
+        storedFileName,
         mimeType: req.file ? req.file.mimetype.slice(0, 100) : "",
         fileSize: req.file ? req.file.size : 0,
       });
     } catch (error) {
-      if (req.file) await fs.promises.unlink(req.file.path);
+      if (req.file && isR2Enabled) await deleteFileFromR2(storedFileName);
+      if (req.file) await removeLocalFile(req.file.path);
       throw error;
     }
     await contribution.populate("author", "name avatarUrl");
@@ -159,7 +181,7 @@ router.post(
   }
 );
 
-router.get("/contributions/:id/file", async (req, res) => {
+router.get("/contributions/:id/file", async (req, res, next) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ message: "Invalid contribution ID." });
   }
@@ -170,7 +192,29 @@ router.get("/contributions/:id/file", async (req, res) => {
   const access = await findAccessibleProject(contribution.project, req.user);
   if (access.error) return res.status(access.status).json({ message: access.error });
 
-  const filePath = path.join(privateFilesDir, path.basename(contribution.storedFileName));
+  if (isR2Enabled) {
+    let remoteFile;
+    try {
+      remoteFile = await getFileFromR2(privateContributionObjectKey(contribution.storedFileName));
+    } catch (error) {
+      if (isMissingR2Object(error)) {
+        return res.status(404).json({ message: "The shared file is no longer available." });
+      }
+      throw error;
+    }
+    if (!remoteFile.Body) {
+      return res.status(404).json({ message: "The shared file is no longer available." });
+    }
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.attachment(safeOriginalName(contribution.fileName));
+    res.setHeader("Content-Type", "application/octet-stream");
+    pipeline(remoteFile.Body, res, (error) => {
+      if (error) next(error);
+    });
+    return;
+  }
+
+  const filePath = path.join(privateFilesDir, localStoredFileName(contribution.storedFileName));
   if (!fs.existsSync(filePath)) {
     return res.status(404).json({ message: "The shared file is no longer available." });
   }
@@ -198,8 +242,12 @@ router.delete("/contributions/:id", async (req, res) => {
   }
 
   if (contribution.storedFileName) {
-    const filePath = path.join(privateFilesDir, path.basename(contribution.storedFileName));
-    if (fs.existsSync(filePath)) await fs.promises.unlink(filePath);
+    if (isR2Enabled) {
+      await deleteFileFromR2(privateContributionObjectKey(contribution.storedFileName));
+    } else {
+      const filePath = path.join(privateFilesDir, localStoredFileName(contribution.storedFileName));
+      if (fs.existsSync(filePath)) await removeLocalFile(filePath);
+    }
   }
   await contribution.deleteOne();
   res.json({ message: "Shared contribution removed." });
